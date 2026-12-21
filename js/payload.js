@@ -182,7 +182,8 @@ export function generateSmartDecoys(winningAmount) {
 
 /**
  * Build the 8 wheel slices with low and high numbers genuinely randomized
- * (no ascending/descending runs and no clumped highs/lows), returning the winning slice index.
+ * (strictly alternating shuffled high & low halves so no 3 slices can ever be in order
+ * and highs/lows are never clumped together), returning the winning slice index.
  */
 export function buildWheelSlices(winningAmount, decoys) {
   const win = Math.max(1, Math.round(Number(winningAmount) || 500));
@@ -200,14 +201,16 @@ export function buildWheelSlices(winningAmount, decoys) {
     picked.push(Math.max(20, Math.round(win * (0.25 + picked.length * 0.2))));
   }
 
-  const allEight = [...picked, win];
-  let slices = shuffleArray(allEight);
-  for (let attempt = 0; attempt < 80; attempt++) {
-    const candidate = shuffleArray(allEight);
-    if (isWellRandomized(candidate)) {
-      slices = candidate;
-      break;
-    }
+  // Sort all 8, split into 4 low & 4 high, randomly shuffle each half, and alternate
+  const sorted = [...picked, win].sort((a, b) => a - b);
+  const lows = shuffleArray(sorted.slice(0, 4));
+  const highs = shuffleArray(sorted.slice(4, 8));
+  const startWithHigh = Math.random() < 0.5;
+
+  const slices = [];
+  for (let i = 0; i < 4; i++) {
+    if (startWithHigh) slices.push(highs[i], lows[i]);
+    else slices.push(lows[i], highs[i]);
   }
 
   const winningIndex = slices.indexOf(win);

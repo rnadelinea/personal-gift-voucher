@@ -4,18 +4,18 @@
  * and Recipient Mobile Experience (Welcome -> Rigged Lucky Draw -> GCash PH Claim).
  */
 
-import { initSnowfall, createConfettiEngine } from "./snow.js?v=4";
-import { winterAudio } from "./audio.js?v=4";
-import { encodeQR, renderQRToCanvas, ECC } from "./qr.js?v=4";
+import { initSnowfall, createConfettiEngine } from "./snow.js?v=6";
+import { winterAudio } from "./audio.js?v=6";
+import { encodeQR, renderQRToCanvas, ECC } from "./qr.js?v=6";
 import {
   encodeVoucherPayload,
   decodeVoucherPayload,
   generateSmartDecoys,
   buildWheelSlices,
-} from "./payload.js?v=4";
-import { WinterWheel, formatPhp } from "./wheel.js?v=4";
-import { renderGiftBoxes } from "./giftboxes.js?v=4";
-import { exportGiftCardPng, exportStandaloneQrPng } from "./card-export.js?v=4";
+} from "./payload.js?v=6";
+import { WinterWheel, formatPhp } from "./wheel.js?v=6";
+import { renderGiftBoxes } from "./giftboxes.js?v=6";
+import { exportGiftCardPng, exportStandaloneQrPng } from "./card-export.js?v=6";
 
 // DOM Refs
 const studioView = document.getElementById("studio-view");

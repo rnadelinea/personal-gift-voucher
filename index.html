@@ -8,7 +8,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800&family=Playfair+Display:ital,wght@0,600;0,700;1,600&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="./css/styles.css?v=4" />
+  <link rel="stylesheet" href="./css/styles.css?v=6" />
 </head>
 <body>
   <!-- Ambient Snowfall & Celebration Confetti Canvases -->
@@ -62,17 +62,17 @@
           <div class="field-row">
             <label class="field">
               <span>Recipient Name</span>
-              <input type="text" id="input-recipient" maxlength="32" value="Mom" placeholder="e.g., Mom" required />
+              <input type="text" id="input-recipient" maxlength="32" value="Friend" placeholder="e.g., Alex" required />
             </label>
             <label class="field">
               <span>From (Your Name)</span>
-              <input type="text" id="input-sender" maxlength="32" value="Your Kids" placeholder="e.g., Your Kids" required />
+              <input type="text" id="input-sender" maxlength="32" value="Secret Santa" placeholder="e.g., Secret Santa" required />
             </label>
           </div>
 
           <label class="field">
             <span>Christmas Note</span>
-            <textarea id="input-message" rows="2" maxlength="160" placeholder="Merry Christmas, Mom! Treat yourself to something cozy ❄️💙">Merry Christmas, Mom! Thank you for everything you do for us—please treat yourself to something special! ❄️💙</textarea>
+            <textarea id="input-message" rows="2" maxlength="160" placeholder="Merry Christmas! Treat yourself to something cozy ❄️💙">Merry Christmas! Wishing you a warm, snowy holiday—treat yourself to something special! ❄️💙</textarea>
           </label>
         </div>
 
@@ -185,14 +185,14 @@
             <label class="field">
               <span>How Did You Send It in GCash?</span>
               <select id="input-inbox-type">
-                <option value="Send with a Clip">Send with a Clip (waiting in her Inbox)</option>
-                <option value="Send Ang Pao">Send Ang Pao (waiting in her Inbox)</option>
-                <option value="Express Send">Express Send (already in her wallet)</option>
+                <option value="Send with a Clip">Send with a Clip (waiting in Inbox)</option>
+                <option value="Send Ang Pao">Send Ang Pao (waiting in Inbox)</option>
+                <option value="Express Send">Express Send (already in wallet)</option>
               </select>
             </label>
             <label class="field">
-              <span>Sweet Personal Note (Optional)</span>
-              <input type="text" id="input-inbox-note" maxlength="120" placeholder="e.g., We already sent your gift to your GCash, Mom! Open it for a little surprise 💙" />
+              <span>Personal Note (Optional)</span>
+              <input type="text" id="input-inbox-note" maxlength="120" placeholder="e.g., Already sent your Christmas gift to your GCash! Open it for a little surprise 💙" />
             </label>
           </div>
 
@@ -231,7 +231,7 @@
           <div class="gift-card-preview" id="gift-card-preview">
             <div class="card-snow-top" aria-hidden="true">❄ ✦ ❄</div>
             <p class="card-kicker">MERRY CHRISTMAS</p>
-            <h3 class="card-recipient" id="preview-recipient">For Mom</h3>
+            <h3 class="card-recipient" id="preview-recipient">For Friend</h3>
             <p class="card-tagline">Scan to unwrap your Christmas surprise! ❄️</p>
 
             <div class="qr-frame">
@@ -241,7 +241,7 @@
             <div class="card-footer-strip">
               <span id="preview-game-pill">🎡 Lucky Wheel</span>
               <span class="dot">•</span>
-              <span id="preview-sender">From Your Kids</span>
+              <span id="preview-sender">From Secret Santa</span>
             </div>
           </div>
 
@@ -369,7 +369,7 @@
             <span class="win-currency">₱</span><span id="rx-win-amount">500</span>
           </div>
           <p class="win-message" id="rx-win-message"></p>
-          <p class="win-from">— <span id="rx-win-sender">Your Kids</span></p>
+          <p class="win-from">— <span id="rx-win-sender">Secret Santa</span></p>
         </div>
 
         <!-- GCash PH Claim Card -->
@@ -455,6 +455,6 @@
   <!-- Toast Notification -->
   <div id="toast" class="toast" role="status" aria-live="polite"></div>
 
-  <script type="module" src="./js/app.js?v=4"></script>
+  <script type="module" src="./js/app.js?v=6"></script>
 </body>
 </html>
