@@ -294,10 +294,18 @@ assert.equal(decoded.claimMode, "express");
 assert.equal(decoded.passcode, sampleVoucher.passcode);
 console.log("   ✓ Payload round-trip & obfuscation passed (Instant GCash Claim Pass + Spin Wheel)");
 
-console.log("3) Testing Rigged Spin Wheel thrilling profiles across 1,000 simulated spins...");
-const { slices, winningIndex } = buildWheelSlices(1000, [50, 100, 200, 500, 1500, 2000, 3000]);
+console.log("3) Testing scattered High/Low wheel layout & 1,000 thrilling rigged spins...");
+const { slices, winningIndex } = buildWheelSlices(500, [50, 100, 200, 250, 1000, 1500, 2000]);
 assert.equal(slices.length, 8);
-assert.equal(slices[winningIndex], 1000);
+assert.equal(slices[winningIndex], 500);
+// Confirm high/low alternating scatter (even indices are top 4, odd indices are bottom 4)
+const sortedRef = [...slices].sort((a, b) => a - b);
+const lowCutoff = sortedRef[3];
+const highCutoff = sortedRef[4];
+for (let i = 0; i < 8; i++) {
+  if (i % 2 === 0) assert.ok(slices[i] >= highCutoff, `Even index ${i} (${slices[i]}) should be in high half`);
+  else assert.ok(slices[i] <= lowCutoff, `Odd index ${i} (${slices[i]}) should be in low half`);
+}
 let rot = 0;
 for (let i = 0; i < 1000; i++) {
   const targetIdx = i % slices.length;
@@ -307,5 +315,6 @@ for (let i = 0; i < 1000; i++) {
   const landed = getSliceIndexAtPointer(rot, slices.length);
   assert.equal(landed, targetIdx, `Spin ${i} landed on ${landed}, expected ${targetIdx}`);
 }
+console.log(`   ✓ Scattered slices verified: [${slices.join(", ")}]`);
 console.log("   ✓ 1,000 / 1,000 thrilling rigged wheel spins landed cleanly on exact target slice");
 console.log("\nALL TESTS PASSED! ❄️");

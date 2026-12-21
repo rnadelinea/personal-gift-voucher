@@ -118,17 +118,18 @@ export function decodeVoucherPayload(encoded) {
 }
 
 /**
- * Generates realistic decoy PHP amounts around the chosen winning amount.
+ * Generates realistic decoy PHP amounts around the chosen winning amount,
+ * scattered in alternating high/low order (never sorted sequentially).
  */
 export function generateSmartDecoys(winningAmount) {
   const win = Math.max(1, Math.round(Number(winningAmount) || 500));
   const standardPool = [50, 100, 150, 200, 250, 300, 500, 750, 1000, 1500, 2000, 2500, 3000, 5000];
-  let candidates = standardPool.filter((n) => n !== win);
+  const candidates = standardPool.filter((n) => n !== win);
 
   // Pick a balanced spread: some smaller, some larger so the wheel feels thrilling
   const smaller = candidates.filter((n) => n < win).slice(-3);
   const larger = candidates.filter((n) => n > win).slice(0, 4);
-  let combined = [...smaller, ...larger];
+  const combined = [...smaller, ...larger];
 
   if (combined.length < 7) {
     for (const extra of candidates) {
@@ -137,11 +138,30 @@ export function generateSmartDecoys(winningAmount) {
     }
   }
 
-  return combined.slice(0, 7);
+  // Interleave high and low values so decoys are scattered cleanly
+  const sorted = combined.slice(0, 7).sort((a, b) => a - b);
+  const lows = sorted.slice(0, 3);
+  const highs = sorted.slice(3).reverse();
+  const scattered = [];
+  for (let i = 0; i < 4; i++) {
+    if (highs[i] !== undefined) scattered.push(highs[i]);
+    if (lows[i] !== undefined) scattered.push(lows[i]);
+  }
+  return scattered.slice(0, 7);
+}
+
+function shuffleArray(arr) {
+  const copy = [...arr];
+  for (let i = copy.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [copy[i], copy[j]] = [copy[j], copy[i]];
+  }
+  return copy;
 }
 
 /**
- * Build the ordered wheel slices (8 slices total) and return the winning slice index.
+ * Build the 8 wheel slices with low and high numbers deliberately scattered
+ * (alternating high/low around the wheel) and return the winning slice index.
  */
 export function buildWheelSlices(winningAmount, decoys) {
   const win = Math.max(1, Math.round(Number(winningAmount) || 500));
@@ -159,7 +179,16 @@ export function buildWheelSlices(winningAmount, decoys) {
     picked.push(Math.max(20, Math.round(win * (0.25 + picked.length * 0.2))));
   }
 
-  // Place winning amount at index 2 (nicely nestled between decoys)
-  const slices = [...picked.slice(0, 2), win, ...picked.slice(2, 7)];
-  return { slices, winningIndex: 2 };
+  // Sort all 8 prizes, split into 4 low & 4 high, shuffle each half, then interleave
+  const allEight = [...picked, win].sort((a, b) => a - b);
+  const lows = shuffleArray(allEight.slice(0, 4));
+  const highs = shuffleArray(allEight.slice(4, 8));
+
+  const slices = [];
+  for (let i = 0; i < 4; i++) {
+    slices.push(highs[i], lows[i]);
+  }
+
+  const winningIndex = slices.indexOf(win);
+  return { slices, winningIndex };
 }

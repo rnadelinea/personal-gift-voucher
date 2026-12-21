@@ -15,11 +15,11 @@ export function computeRiggedTargetRotation(
   currentRotation,
   targetIndex,
   totalSlices,
-  extraTurns = 8,
+  extraTurns = 10,
   jitterFraction = 0
 ) {
   const sliceAngle = TWO_PI / totalSlices;
-  const clampedJitter = Math.max(-0.36, Math.min(0.36, jitterFraction));
+  const clampedJitter = Math.max(-0.38, Math.min(0.38, jitterFraction));
   const desiredMod =
     (((POINTER_ANGLE - (targetIndex + 0.5 + clampedJitter) * sliceAngle) % TWO_PI) + TWO_PI) %
     TWO_PI;
@@ -39,26 +39,32 @@ export function getSliceIndexAtPointer(rotation, totalSlices) {
 }
 
 /**
- * Generates a randomized, thrilling spin profile:
- * - Variable full turns (7–11) & duration (6.8s–9.2s)
- * - Dramatic high-power deceleration blended with a long slow creeping tail
- * - Near-miss edge bias inside the winning slice (always safely inside [-0.35, +0.35])
+ * Generates a randomized, ultra-suspenseful spin profile:
+ * - Variable full turns (9–13) & longer duration (9.2s–11.4s)
+ * - Sustained deceleration (`power` 2.65–3.15) so the wheel stays moving past neighboring
+ *   prizes until the final ~1.2 seconds (never obvious where it will land!)
+ * - Strong near-miss edge bias: either barely tips past the entering peg into the winning
+ *   slice at the last moment, or creeps right up to the exiting peg before stopping.
  */
 export function createThrillingSpinProfile() {
-  const extraTurns = 7 + Math.floor(Math.random() * 5); // 7 to 11 full rotations
-  const duration = 6800 + Math.random() * 2400; // 6.8s to 9.2s
-  const windUpDuration = 220; // slight backward pull before launch
-  const windUpAngle = 0.13 + Math.random() * 0.05; // ~7.5°–10° pull-back
-  const mainPower = 3.8 + Math.random() * 1.4; // 3.8 to 5.2 randomized burst curve
-  const tailWeight = 0.12 + Math.random() * 0.06; // 12%–18% creeping suspense tail
+  const extraTurns = 9 + Math.floor(Math.random() * 5); // 9 to 13 full rotations
+  const duration = 9200 + Math.random() * 2200; // 9.2s to 11.4s long suspense crawl
+  const windUpDuration = 260; // tactile pull-back before launch
+  const windUpAngle = 0.14 + Math.random() * 0.06; // ~8°–11.5° pull-back
+  const mainPower = 2.65 + Math.random() * 0.5; // 2.65–3.15 keeps late-stage motion alive
+  const tailWeight = 0.18 + Math.random() * 0.07; // 18%–25% creeping slow-finish blend
 
-  // 65% chance of thrilling near-miss near the edge of the winning slice
+  // 80% chance of nail-biting near-miss right next to a peg
+  // +jitter = barely crossed entering peg (hovers on previous decoy until very end!)
+  // -jitter = creeps almost into the next decoy before halting!
   let jitter;
-  if (Math.random() < 0.65) {
-    const side = Math.random() < 0.5 ? -1 : 1;
-    jitter = side * (0.24 + Math.random() * 0.11); // ±0.24..±0.35 (close to peg, safely inside!)
+  const roll = Math.random();
+  if (roll < 0.5) {
+    jitter = 0.27 + Math.random() * 0.1; // +0.27..+0.37 (last-second tip into winner)
+  } else if (roll < 0.85) {
+    jitter = -(0.25 + Math.random() * 0.11); // -0.25..-0.36 (almost tips into next slice)
   } else {
-    jitter = (Math.random() - 0.5) * 0.36;
+    jitter = (Math.random() - 0.5) * 0.32;
   }
 
   return {
@@ -210,10 +216,10 @@ export class WinterWheel {
     const totalDelta = targetRotation - launchRotation;
     const startTime = performance.now();
 
-    // Monotonic C1 easing: fast unpredictable burst + long slow creeping tail
+    // Monotonic C1 easing: brisk initial burst + long, nail-biting slow crawl right up to t = 1
     const easeThrilling = (t) => {
       const fastPart = 1 - Math.pow(1 - t, profile.mainPower);
-      const slowCrawl = 1 - Math.pow(1 - t, 2.05);
+      const slowCrawl = 1 - Math.pow(1 - t, 1.85);
       return (1 - profile.tailWeight) * fastPart + profile.tailWeight * slowCrawl;
     };
 
