@@ -117,16 +117,50 @@ export function decodeVoucherPayload(encoded) {
   }
 }
 
+function shuffleArray(arr) {
+  const copy = [...arr];
+  for (let i = copy.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [copy[i], copy[j]] = [copy[j], copy[i]];
+  }
+  return copy;
+}
+
+/**
+ * Checks whether a circular arrangement of numbers feels too ordered or clumped:
+ * - No 3 consecutive slices strictly ascending or strictly descending
+ * - No 3 consecutive slices all from the low half or all from the high half
+ */
+function isWellRandomized(arr) {
+  const n = arr.length;
+  if (n < 4) return true;
+  const sorted = [...arr].sort((a, b) => a - b);
+  const median = sorted[Math.floor(n / 2)];
+
+  for (let i = 0; i < n; i++) {
+    const a = arr[i];
+    const b = arr[(i + 1) % n];
+    const c = arr[(i + 2) % n];
+    // Reject 3-in-a-row strictly ascending or descending
+    if ((a < b && b < c) || (a > b && b > c)) return false;
+    // Reject 3-in-a-row all high or all low
+    const hiA = a >= median;
+    const hiB = b >= median;
+    const hiC = c >= median;
+    if (hiA === hiB && hiB === hiC) return false;
+  }
+  return true;
+}
+
 /**
  * Generates exciting decoy PHP amounts around the chosen winning amount,
- * scattered in alternating high/low order (never sorted sequentially).
+ * truly shuffled so low and high numbers are randomized (never in order).
  */
 export function generateSmartDecoys(winningAmount) {
   const win = Math.max(1, Math.round(Number(winningAmount) || 500));
   const standardPool = [50, 100, 150, 200, 250, 300, 500, 750, 1000, 1500, 2000, 2500, 3000, 5000];
   const candidates = standardPool.filter((n) => n !== win);
 
-  // Pick a balanced spread: some smaller, some larger so the wheel feels thrilling
   const smaller = candidates.filter((n) => n < win).slice(-3);
   const larger = candidates.filter((n) => n > win).slice(0, 4);
   const combined = [...smaller, ...larger];
@@ -138,30 +172,17 @@ export function generateSmartDecoys(winningAmount) {
     }
   }
 
-  // Interleave high and low values so decoys are scattered cleanly
-  const sorted = combined.slice(0, 7).sort((a, b) => a - b);
-  const lows = sorted.slice(0, 3);
-  const highs = sorted.slice(3).reverse();
-  const scattered = [];
-  for (let i = 0; i < 4; i++) {
-    if (highs[i] !== undefined) scattered.push(highs[i]);
-    if (lows[i] !== undefined) scattered.push(lows[i]);
+  const base = combined.slice(0, 7);
+  for (let attempt = 0; attempt < 40; attempt++) {
+    const shuffled = shuffleArray(base);
+    if (isWellRandomized(shuffled)) return shuffled;
   }
-  return scattered.slice(0, 7);
-}
-
-function shuffleArray(arr) {
-  const copy = [...arr];
-  for (let i = copy.length - 1; i > 0; i--) {
-    const j = Math.floor(Math.random() * (i + 1));
-    [copy[i], copy[j]] = [copy[j], copy[i]];
-  }
-  return copy;
+  return shuffleArray(base);
 }
 
 /**
- * Build the 8 wheel slices with low and high numbers deliberately scattered
- * (alternating high/low around the wheel) and return the winning slice index.
+ * Build the 8 wheel slices with low and high numbers genuinely randomized
+ * (no ascending/descending runs and no clumped highs/lows), returning the winning slice index.
  */
 export function buildWheelSlices(winningAmount, decoys) {
   const win = Math.max(1, Math.round(Number(winningAmount) || 500));
@@ -179,14 +200,14 @@ export function buildWheelSlices(winningAmount, decoys) {
     picked.push(Math.max(20, Math.round(win * (0.25 + picked.length * 0.2))));
   }
 
-  // Sort all 8 prizes, split into 4 low & 4 high, shuffle each half, then interleave
-  const allEight = [...picked, win].sort((a, b) => a - b);
-  const lows = shuffleArray(allEight.slice(0, 4));
-  const highs = shuffleArray(allEight.slice(4, 8));
-
-  const slices = [];
-  for (let i = 0; i < 4; i++) {
-    slices.push(highs[i], lows[i]);
+  const allEight = [...picked, win];
+  let slices = shuffleArray(allEight);
+  for (let attempt = 0; attempt < 80; attempt++) {
+    const candidate = shuffleArray(allEight);
+    if (isWellRandomized(candidate)) {
+      slices = candidate;
+      break;
+    }
   }
 
   const winningIndex = slices.indexOf(win);
