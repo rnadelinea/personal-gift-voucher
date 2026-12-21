@@ -280,12 +280,19 @@ function bindStudioEvents() {
   form.addEventListener("input", refreshStudioPreview);
   form.addEventListener("change", refreshStudioPreview);
 
+  let userEditedDecoys = false;
+
+  inputDecoys.addEventListener("input", () => {
+    userEditedDecoys = true;
+  });
+
   amountPresets.addEventListener("click", (e) => {
     const btn = e.target.closest(".chip[data-amount]");
     if (!btn) return;
     const amt = Number(btn.dataset.amount);
     inputAmount.value = amt;
     amountPresets.querySelectorAll(".chip").forEach((c) => c.classList.toggle("active", c === btn));
+    userEditedDecoys = false;
     inputDecoys.value = generateSmartDecoys(amt).join(", ");
     refreshStudioPreview();
   });
@@ -295,10 +302,14 @@ function bindStudioEvents() {
     amountPresets.querySelectorAll(".chip").forEach((c) => {
       c.classList.toggle("active", Number(c.dataset.amount) === val);
     });
+    if (!userEditedDecoys && val >= 10) {
+      inputDecoys.value = generateSmartDecoys(val).join(", ");
+    }
   });
 
   autoDecoysBtn.addEventListener("click", () => {
     const amt = Number(inputAmount.value) || 500;
+    userEditedDecoys = false;
     inputDecoys.value = generateSmartDecoys(amt).join(", ");
     refreshStudioPreview();
     showToast("Updated believable PHP decoys! ❄️");
