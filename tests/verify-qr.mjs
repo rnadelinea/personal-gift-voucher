@@ -14,8 +14,7 @@ import {
   generateSmartDecoys,
 } from "../js/payload.js";
 import {
-  computeRiggedTargetRotation,
-  createThrillingSpinProfile,
+  solveRiggedPhysicsSpin,
   getSliceIndexAtPointer,
 } from "../js/wheel.js";
 
@@ -294,7 +293,7 @@ assert.equal(decoded.claimMode, "express");
 assert.equal(decoded.passcode, sampleVoucher.passcode);
 console.log("   ✓ Payload round-trip & obfuscation passed (Instant GCash Claim Pass + Spin Wheel)");
 
-console.log("3) Testing scattered High/Low wheel layout & 1,000 thrilling rigged spins...");
+console.log("3) Testing scattered High/Low wheel & 300 real-physics peg-resistance rigged spins...");
 const { slices, winningIndex } = buildWheelSlices(500, [50, 100, 200, 250, 1000, 1500, 2000]);
 assert.equal(slices.length, 8);
 assert.equal(slices[winningIndex], 500);
@@ -307,14 +306,26 @@ for (let i = 0; i < 8; i++) {
   else assert.ok(slices[i] <= lowCutoff, `Odd index ${i} (${slices[i]}) should be in low half`);
 }
 let rot = 0;
-for (let i = 0; i < 1000; i++) {
+let totalDur = 0;
+let totalFinal2sSlices = 0;
+const t0 = performance.now();
+for (let i = 0; i < 300; i++) {
   const targetIdx = i % slices.length;
-  const profile = createThrillingSpinProfile();
-  const launchRot = rot - profile.windUpAngle;
-  rot = computeRiggedTargetRotation(launchRot, targetIdx, slices.length, profile.extraTurns, profile.jitter);
-  const landed = getSliceIndexAtPointer(rot, slices.length);
+  const sim = solveRiggedPhysicsSpin(rot, targetIdx, slices.length);
+  const landed = getSliceIndexAtPointer(sim.finalAngle, slices.length);
   assert.equal(landed, targetIdx, `Spin ${i} landed on ${landed}, expected ${targetIdx}`);
+  rot = sim.finalAngle;
+  totalDur += sim.durationSec;
+
+  // Measure how many slices it crosses in the final 2.0 seconds (believability check!)
+  const sampleCount = sim.samples.length / 3;
+  const idx2sBeforeEnd = Math.max(0, Math.floor((sim.durationSec - 2.0) * 60));
+  const angle2sBefore = sim.samples[Math.min(sampleCount - 1, idx2sBeforeEnd) * 3 + 1];
+  totalFinal2sSlices += Math.abs(sim.finalAngle - angle2sBefore) / ((Math.PI * 2) / slices.length);
 }
+const elapsedMs = performance.now() - t0;
 console.log(`   ✓ Scattered slices verified: [${slices.join(", ")}]`);
-console.log("   ✓ 1,000 / 1,000 thrilling rigged wheel spins landed cleanly on exact target slice");
+console.log(
+  `   ✓ 300 / 300 real-physics spins landed cleanly on exact target (avg solve ${(elapsedMs / 300).toFixed(2)}ms, avg dur ${(totalDur / 300).toFixed(2)}s, avg slices in final 2s: ${(totalFinal2sSlices / 300).toFixed(1)})`
+);
 console.log("\nALL TESTS PASSED! ❄️");

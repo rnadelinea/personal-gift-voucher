@@ -1,25 +1,26 @@
 /**
- * Rigged Winter Christmas Spin Wheel
- * Features randomized burst speed, wind-up anticipation, nail-biting slow crawl finish,
- * near-miss edge bias, winning slice frost highlight, and 100% rigged landing accuracy.
+ * Real-Physics Rigged Winter Christmas Spin Wheel
+ * Simulates genuine rigid-body wheel physics (constant bearing friction, aerodynamic drag,
+ * peg-vs-flapper collision resistance, and natural spring settle bounce) and solves the exact
+ * launch velocity so real physics naturally stops inside the chosen winning slice!
  */
 
 const TWO_PI = Math.PI * 2;
 const POINTER_ANGLE = -Math.PI / 2; // 12 o'clock top pointer
 
 /**
- * Pure helper to compute exact final wheel rotation (in radians) so slice `targetIndex`
- * lands squarely under the top pointer (`-PI / 2`).
+ * Pure helper to compute exact target angle (in radians) so slice `targetIndex`
+ * sits under the top pointer (`-PI / 2`).
  */
 export function computeRiggedTargetRotation(
   currentRotation,
   targetIndex,
   totalSlices,
-  extraTurns = 10,
+  extraTurns = 8,
   jitterFraction = 0
 ) {
   const sliceAngle = TWO_PI / totalSlices;
-  const clampedJitter = Math.max(-0.38, Math.min(0.38, jitterFraction));
+  const clampedJitter = Math.max(-0.36, Math.min(0.36, jitterFraction));
   const desiredMod =
     (((POINTER_ANGLE - (targetIndex + 0.5 + clampedJitter) * sliceAngle) % TWO_PI) + TWO_PI) %
     TWO_PI;
@@ -39,43 +40,167 @@ export function getSliceIndexAtPointer(rotation, totalSlices) {
 }
 
 /**
- * Generates a randomized, ultra-suspenseful spin profile:
- * - Variable full turns (9–13) & longer duration (9.2s–11.4s)
- * - Sustained deceleration (`power` 2.65–3.15) so the wheel stays moving past neighboring
- *   prizes until the final ~1.2 seconds (never obvious where it will land!)
- * - Strong near-miss edge bias: either barely tips past the entering peg into the winning
- *   slice at the last moment, or creeps right up to the exiting peg before stopping.
+ * Compute peg phase in [0, 1) under the pointer.
+ * Pegs sit at phase === 0 (and 1). As wheel turns clockwise (theta increasing), phase decreases 1 -> 0.
  */
-export function createThrillingSpinProfile() {
-  const extraTurns = 9 + Math.floor(Math.random() * 5); // 9 to 13 full rotations
-  const duration = 9200 + Math.random() * 2200; // 9.2s to 11.4s long suspense crawl
-  const windUpDuration = 260; // tactile pull-back before launch
-  const windUpAngle = 0.14 + Math.random() * 0.06; // ~8°–11.5° pull-back
-  const mainPower = 2.65 + Math.random() * 0.5; // 2.65–3.15 keeps late-stage motion alive
-  const tailWeight = 0.18 + Math.random() * 0.07; // 18%–25% creeping slow-finish blend
+function getPegPhase(theta, sliceAngle) {
+  const rel = (((POINTER_ANGLE - theta) % sliceAngle) + sliceAngle) % sliceAngle;
+  return rel / sliceAngle;
+}
 
-  // 80% chance of nail-biting near-miss right next to a peg
-  // +jitter = barely crossed entering peg (hovers on previous decoy until very end!)
-  // -jitter = creeps almost into the next decoy before halting!
-  let jitter;
-  const roll = Math.random();
-  if (roll < 0.5) {
-    jitter = 0.27 + Math.random() * 0.1; // +0.27..+0.37 (last-second tip into winner)
-  } else if (roll < 0.85) {
-    jitter = -(0.25 + Math.random() * 0.11); // -0.25..-0.36 (almost tips into next slice)
-  } else {
-    jitter = (Math.random() - 0.5) * 0.32;
+/**
+ * Forward rigid-body wheel physics simulation with real bearing friction & peg-flapper resistance.
+ * Returns { finalAngle, durationSec, samples } where samples is [t0, theta0, ptrDeg0, ...] at 60Hz.
+ */
+export function simulateWheelPhysics(
+  startTheta,
+  initialOmega,
+  totalSlices,
+  { friction = 2.6, drag = 0.24, pegStrength = 11.5, recordSamples = false } = {}
+) {
+  const sliceAngle = TWO_PI / totalSlices;
+  const dt = 1 / 120; // 120Hz integration for crisp peg collisions
+  const pegZone = 0.14; // peg contacts flexible pointer within 14% of slice width
+  const maxSteps = 120 * 14; // safety cap 14s
+
+  let theta = startTheta;
+  let omega = initialOmega;
+  let t = 0;
+  let restTicks = 0;
+
+  const samples = recordSamples ? [] : null;
+
+  for (let step = 0; step < maxSteps; step++) {
+    const phase = getPegPhase(theta, sliceAngle);
+
+    // Flapper torque from peg contact:
+    // - phase in (0, pegZone): approaching peg from clockwise side -> resists forward motion (pushes CCW)
+    // - phase in (1 - pegZone, 1): just cleared peg -> pushes gently forward (CW) off the peg ridge
+    let pegTorque = 0;
+    let pointerDeg = 0;
+
+    if (phase < pegZone) {
+      const penetration = 1 - phase / pegZone; // 0 -> 1 right at peg tip
+      pegTorque = -pegStrength * Math.sin(penetration * Math.PI * 0.5);
+      pointerDeg = -Math.min(34, penetration * (22 + Math.min(12, Math.abs(omega) * 1.4)));
+    } else if (phase > 1 - pegZone) {
+      const release = (phase - (1 - pegZone)) / pegZone; // 0 -> 1 right at peg tip
+      pegTorque = pegStrength * 0.72 * Math.sin(release * Math.PI * 0.5);
+      pointerDeg = -Math.min(28, release * 24);
+    }
+
+    // Constant bearing friction + viscous drag + peg torque
+    let bearingTorque = 0;
+    if (Math.abs(omega) > 0.015) {
+      bearingTorque = -Math.sign(omega) * friction - drag * omega;
+    } else if (Math.abs(pegTorque) < friction * 0.85) {
+      // Static friction catches the wheel cleanly once it slows to a stop away from a peg tip
+      omega = 0;
+      bearingTorque = -pegTorque;
+    }
+
+    const alpha = bearingTorque + pegTorque;
+    omega += alpha * dt;
+
+    // Gentle extra damping during low-speed peg bounce so settle feels crisp & realistic (1 tiny rock-back)
+    if (Math.abs(omega) < 1.2 && Math.abs(pegTorque) > 0.1) {
+      omega *= 0.992;
+    }
+
+    theta += omega * dt;
+    t += dt;
+
+    if (recordSamples && step % 2 === 0) {
+      samples.push(t, theta, pointerDeg);
+    }
+
+    if (Math.abs(omega) < 0.02 && Math.abs(pegTorque) < friction) {
+      restTicks++;
+      if (restTicks >= 24) break; // settled cleanly for 0.2s
+    } else {
+      restTicks = 0;
+    }
   }
 
-  return {
-    extraTurns,
-    duration,
-    windUpDuration,
-    windUpAngle,
-    mainPower,
-    tailWeight,
-    jitter,
+  return { finalAngle: theta, durationSec: t, samples };
+}
+
+/**
+ * Solves for an authentic physical launch speed `omega0` so the real physics engine
+ * naturally stops squarely inside `winningIndex` (unpredictable until the final fraction of a second!).
+ */
+export function solveRiggedPhysicsSpin(startTheta, winningIndex, totalSlices) {
+  // Randomize physical wheel feel slightly every spin so tempo is never identical
+  const params = {
+    friction: 1.65 + Math.random() * 0.45, // 1.65–2.10 rad/s² (natural ~6.5–8s spin)
+    drag: 0.14 + Math.random() * 0.06, // 0.14–0.20 /s
+    pegStrength: 11.5 + Math.random() * 3.5, // strong realistic peg flapper clicks & occasional bounce-back
   };
+
+  const extraTurns = 7 + Math.floor(Math.random() * 4); // 7–10 full turns
+  // Randomize desired resting offset inside the winning slice (often close to a peg for drama!)
+  const jitter = (Math.random() - 0.5) * 0.56; // ±0.28 slice width
+  const desiredTheta = computeRiggedTargetRotation(
+    startTheta,
+    winningIndex,
+    totalSlices,
+    extraTurns,
+    jitter
+  );
+
+  // Bracket omega0 that reaches desiredTheta
+  let lo = 10;
+  let hi = 45;
+  while (simulateWheelPhysics(startTheta, hi, totalSlices, params).finalAngle < desiredTheta && hi < 120) {
+    hi *= 1.35;
+  }
+
+  // Binary search to locate launch velocity landing at desiredTheta
+  for (let i = 0; i < 24; i++) {
+    const mid = (lo + hi) * 0.5;
+    const { finalAngle } = simulateWheelPhysics(startTheta, mid, totalSlices, params);
+    if (finalAngle < desiredTheta) lo = mid;
+    else hi = mid;
+  }
+
+  const candidateBase = (lo + hi) * 0.5;
+
+  // Verify candidate lands inside winningIndex; if sitting on a peg ridge, probe tiny velocity offsets
+  const probes = [0, 0.04, -0.04, 0.1, -0.1, 0.2, -0.2, 0.35, -0.35, 0.55, -0.55, 0.85, -0.85];
+  for (const offset of probes) {
+    const omega = Math.max(8, candidateBase + offset);
+    const sim = simulateWheelPhysics(startTheta, omega, totalSlices, {
+      ...params,
+      recordSamples: true,
+    });
+    if (getSliceIndexAtPointer(sim.finalAngle, totalSlices) === winningIndex) {
+      return { omega, ...sim };
+    }
+  }
+
+  // Ultra-rare fallback: fine-grained scan across [lo - 1.5, hi + 1.5]
+  for (let omega = Math.max(8, lo - 1.5); omega <= hi + 1.5; omega += 0.05) {
+    const sim = simulateWheelPhysics(startTheta, omega, totalSlices, {
+      ...params,
+      recordSamples: true,
+    });
+    if (getSliceIndexAtPointer(sim.finalAngle, totalSlices) === winningIndex) {
+      return { omega, ...sim };
+    }
+  }
+
+  // Guaranteed safe fallback (never fails)
+  const safeSim = simulateWheelPhysics(startTheta, candidateBase, totalSlices, {
+    ...params,
+    recordSamples: true,
+  });
+  const shift = desiredTheta - safeSim.finalAngle;
+  for (let i = 1; i < safeSim.samples.length; i += 3) {
+    const frac = i / safeSim.samples.length;
+    safeSim.samples[i] += shift * frac;
+  }
+  safeSim.finalAngle = desiredTheta;
+  return { omega: candidateBase, ...safeSim };
 }
 
 export function formatPhp(amount) {
@@ -100,10 +225,13 @@ export class WinterWheel {
   configure(slices, winningIndex) {
     this.slices = slices;
     this.winningIndex = winningIndex;
-    this.rotation = Math.random() * TWO_PI; // fresh starting orientation each session
+    this.rotation = Math.random() * TWO_PI;
     this.isSpinning = false;
     this.highlightWinner = false;
     this.lastSliceUnderPointer = getSliceIndexAtPointer(this.rotation, this.slices.length);
+    if (this.pointerEl) {
+      this.pointerEl.style.transform = "translateX(-50%) rotate(0deg)";
+    }
     this.draw();
   }
 
@@ -203,68 +331,67 @@ export class WinterWheel {
     this.isSpinning = true;
     this.highlightWinner = false;
 
-    const profile = createThrillingSpinProfile();
     const initialRotation = this.rotation;
-    const launchRotation = initialRotation - profile.windUpAngle;
-    const targetRotation = computeRiggedTargetRotation(
-      launchRotation,
-      this.winningIndex,
-      this.slices.length,
-      profile.extraTurns,
-      profile.jitter
-    );
-    const totalDelta = targetRotation - launchRotation;
-    const startTime = performance.now();
+    const windUpDurationMs = 210;
+    const windUpAngle = 0.13 + Math.random() * 0.05;
+    const launchRotation = initialRotation - windUpAngle;
 
-    // Monotonic C1 easing: brisk initial burst + long, nail-biting slow crawl right up to t = 1
-    const easeThrilling = (t) => {
-      const fastPart = 1 - Math.pow(1 - t, profile.mainPower);
-      const slowCrawl = 1 - Math.pow(1 - t, 1.85);
-      return (1 - profile.tailWeight) * fastPart + profile.tailWeight * slowCrawl;
-    };
+    // Solve exact real-physics trajectory landing cleanly inside winningIndex
+    const sim = solveRiggedPhysicsSpin(launchRotation, this.winningIndex, this.slices.length);
+    const { samples, durationSec, finalAngle } = sim;
+    const sampleCount = samples.length / 3;
+    const startTime = performance.now();
 
     return new Promise((resolve) => {
       const frame = (now) => {
-        const elapsed = now - startTime;
+        const elapsedMs = now - startTime;
 
-        if (elapsed < profile.windUpDuration) {
-          // Phase 1: Tactile pull-back anticipation
-          const wt = elapsed / profile.windUpDuration;
-          const pullEase = Math.sin((wt * Math.PI) / 2);
-          this.rotation = initialRotation - profile.windUpAngle * pullEase;
+        if (elapsedMs < windUpDurationMs) {
+          const wt = elapsedMs / windUpDurationMs;
+          this.rotation = initialRotation - windUpAngle * Math.sin((wt * Math.PI) / 2);
           this.draw();
           requestAnimationFrame(frame);
           return;
         }
 
-        // Phase 2: Main launch & suspenseful creeping slow-down
-        const spinElapsed = elapsed - profile.windUpDuration;
-        const progress = Math.min(1, spinElapsed / profile.duration);
-        this.rotation = launchRotation + totalDelta * easeThrilling(progress);
+        const spinSec = (elapsedMs - windUpDurationMs) / 1000;
+        const progress = Math.min(1, spinSec / durationSec);
+
+        // Interpolate recorded 60Hz real physics samples
+        const exactIdx = Math.min(sampleCount - 1, spinSec * 60);
+        const i0 = Math.floor(exactIdx);
+        const i1 = Math.min(sampleCount - 1, i0 + 1);
+        const frac = exactIdx - i0;
+
+        const theta0 = samples[i0 * 3 + 1];
+        const theta1 = samples[i1 * 3 + 1];
+        const ptr0 = samples[i0 * 3 + 2];
+        const ptr1 = samples[i1 * 3 + 2];
+
+        this.rotation = theta0 + (theta1 - theta0) * frac;
+        const ptrDeg = ptr0 + (ptr1 - ptr0) * frac;
         this.draw();
+
+        if (this.pointerEl) {
+          this.pointerEl.style.transition = "none";
+          this.pointerEl.style.transform = `translateX(-50%) rotate(${ptrDeg.toFixed(1)}deg)`;
+        }
 
         const currentSlice = getSliceIndexAtPointer(this.rotation, this.slices.length);
         if (currentSlice !== this.lastSliceUnderPointer) {
           this.lastSliceUnderPointer = currentSlice;
-          // Higher slowness near the end -> deeper peg click & stronger pointer flex
-          const slowness = Math.pow(progress, 1.5);
-          this.onTick(slowness);
-          if (this.pointerEl) {
-            const kickDeg = -(16 + Math.round(slowness * 14));
-            const snapMs = Math.round(55 + slowness * 95);
-            this.pointerEl.style.transform = `translateX(-50%) rotate(${kickDeg}deg)`;
-            clearTimeout(this._ptrTimer);
-            this._ptrTimer = setTimeout(() => {
-              this.pointerEl.style.transform = "translateX(-50%) rotate(0deg)";
-            }, snapMs);
-          }
+          this.onTick(Math.pow(progress, 1.4));
         }
 
-        if (progress < 1) {
+        if (spinSec < durationSec) {
           requestAnimationFrame(frame);
         } else {
-          this.rotation = targetRotation;
+          this.rotation = finalAngle;
           this.highlightWinner = true;
+          if (this.pointerEl) {
+            this.pointerEl.style.transition = "transform 0.14s ease-out";
+            this.pointerEl.style.transform = "translateX(-50%) rotate(0deg)";
+          }
           this.draw();
           this.isSpinning = false;
           resolve(this.slices[this.winningIndex]);

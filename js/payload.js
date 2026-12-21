@@ -118,71 +118,28 @@ export function decodeVoucherPayload(encoded) {
 }
 
 /**
- * Rounds an amount cleanly to realistic Philippine peso bill denominations
- * proportional to the scale of the winning amount.
- */
-function snapToRealisticPhp(raw, step) {
-  return Math.max(step, Math.round(raw / step) * step);
-}
-
-/**
- * Generates believable PHP aguinaldo decoy amounts proportional to ANY winning amount
- * (no absurd 40x gaps like ₱50 next to ₱2,000, and matching granularity so the winning
- * amount blends in naturally), returned in scattered high/low order.
+ * Generates exciting decoy PHP amounts around the chosen winning amount,
+ * scattered in alternating high/low order (never sorted sequentially).
  */
 export function generateSmartDecoys(winningAmount) {
-  const win = Math.max(10, Math.round(Number(winningAmount) || 500));
+  const win = Math.max(1, Math.round(Number(winningAmount) || 500));
+  const standardPool = [50, 100, 150, 200, 250, 300, 500, 750, 1000, 1500, 2000, 2500, 3000, 5000];
+  const candidates = standardPool.filter((n) => n !== win);
 
-  // Curated natural PHP bill spreads for common gift amounts
-  const curated = {
-    100: [50, 60, 80, 120, 150, 200, 250],
-    200: [100, 150, 250, 300, 350, 400, 500],
-    300: [150, 200, 250, 400, 500, 600, 700],
-    500: [200, 300, 400, 600, 700, 800, 1000],
-    1000: [500, 600, 700, 800, 1200, 1500, 2000],
-    1500: [800, 1000, 1200, 1800, 2000, 2500, 3000],
-    2000: [1000, 1200, 1500, 1800, 2500, 3000, 3500],
-    3000: [1500, 2000, 2500, 3500, 4000, 4500, 5000],
-    5000: [2000, 2500, 3000, 4000, 6000, 7000, 8000],
-    10000: [4000, 5000, 6000, 8000, 12000, 15000, 20000],
-  };
+  // Pick a balanced spread: some smaller, some larger so the wheel feels thrilling
+  const smaller = candidates.filter((n) => n < win).slice(-3);
+  const larger = candidates.filter((n) => n > win).slice(0, 4);
+  const combined = [...smaller, ...larger];
 
-  let picked = [];
-  if (curated[win]) {
-    picked = [...curated[win]];
-  } else {
-    // Pick a natural bill step matching both the magnitude and granularity of `win`
-    let step;
-    if (win < 200) step = 20;
-    else if (win < 600) step = win % 50 === 0 ? 50 : 25;
-    else if (win < 1500) step = win % 100 === 0 ? 100 : 50;
-    else if (win < 4000) step = win % 500 === 0 ? 250 : 100;
-    else if (win < 12000) step = 500;
-    else step = 1000;
-
-    // Balanced realistic multipliers around the winning amount (4 lower/close, 3 higher)
-    const multipliers = [0.4, 0.55, 0.7, 0.85, 1.2, 1.45, 1.75, 2.0, 0.3, 1.1, 1.3, 0.9];
-    const unique = new Set();
-    for (const m of multipliers) {
-      const candidate = snapToRealisticPhp(win * m, step);
-      if (candidate > 0 && candidate !== win) {
-        unique.add(candidate);
-      }
-      if (unique.size >= 7) break;
+  if (combined.length < 7) {
+    for (const extra of candidates) {
+      if (!combined.includes(extra)) combined.push(extra);
+      if (combined.length >= 7) break;
     }
-    let offset = 1;
-    while (unique.size < 7) {
-      const up = win + offset * step;
-      const down = win - offset * step;
-      if (down > 0 && down !== win) unique.add(down);
-      if (unique.size < 7 && up !== win) unique.add(up);
-      offset++;
-    }
-    picked = Array.from(unique).slice(0, 7);
   }
 
   // Interleave high and low values so decoys are scattered cleanly
-  const sorted = picked.slice(0, 7).sort((a, b) => a - b);
+  const sorted = combined.slice(0, 7).sort((a, b) => a - b);
   const lows = sorted.slice(0, 3);
   const highs = sorted.slice(3).reverse();
   const scattered = [];
