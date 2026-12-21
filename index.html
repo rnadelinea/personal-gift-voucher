@@ -1,0 +1,460 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#d7f0ff" />
+  <title>Snowfall Gift — Winter Christmas Lucky Voucher</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800&family=Playfair+Display:ital,wght@0,600;0,700;1,600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="./css/styles.css" />
+</head>
+<body>
+  <!-- Ambient Snowfall & Celebration Confetti Canvases -->
+  <canvas id="snow-canvas" aria-hidden="true"></canvas>
+  <canvas id="confetti-canvas" aria-hidden="true"></canvas>
+
+  <!-- Subtle Floating Winter Backdrop Accents -->
+  <div class="winter-aurora" aria-hidden="true"></div>
+
+  <!-- Top Utility Bar -->
+  <header class="topbar" id="topbar">
+    <div class="brand">
+      <span class="brand-flake" aria-hidden="true">❄</span>
+      <span class="brand-name">Snowfall Gift</span>
+    </div>
+    <div class="topbar-actions">
+      <button type="button" class="icon-pill" id="sound-toggle" aria-label="Toggle sound effects" title="Sound On">
+        <span class="sound-icon" id="sound-icon">🔔</span>
+        <span class="sound-label" id="sound-label">Sound</span>
+      </button>
+      <button type="button" class="icon-pill hidden" id="back-to-studio-btn" title="Back to Voucher Studio">
+        <span>✨ Studio</span>
+      </button>
+    </div>
+  </header>
+
+  <!-- =========================================================
+       VIEW 1: SENDER STUDIO (Create & Export QR Voucher)
+       ========================================================= -->
+  <main id="studio-view" class="studio-shell hidden">
+    <section class="studio-hero">
+      <div class="frost-badge">❄ Personal Christmas Gift Studio · GCash PH</div>
+      <h1>Create a Snowy Christmas Lucky Voucher</h1>
+      <p class="hero-sub">
+        Configure your rigged lucky draw, attach your GCash PH gift claim, and export a scannable QR card for mobile.
+      </p>
+    </section>
+
+    <div class="studio-grid">
+      <!-- Left: Form Configuration -->
+      <form id="voucher-form" class="frost-card studio-form" autocomplete="off">
+        <div class="form-section">
+          <div class="section-heading">
+            <span class="step-num">1</span>
+            <div>
+              <h2>Gift Details</h2>
+              <p>Personalize the winter greeting shown when they scan.</p>
+            </div>
+          </div>
+
+          <div class="field-row">
+            <label class="field">
+              <span>Recipient Name</span>
+              <input type="text" id="input-recipient" maxlength="32" value="Mom" placeholder="e.g., Mom" required />
+            </label>
+            <label class="field">
+              <span>From (Your Name)</span>
+              <input type="text" id="input-sender" maxlength="32" value="Your Kids" placeholder="e.g., Your Kids" required />
+            </label>
+          </div>
+
+          <label class="field">
+            <span>Christmas Note</span>
+            <textarea id="input-message" rows="2" maxlength="160" placeholder="Merry Christmas, Mom! Treat yourself to something cozy ❄️💙">Merry Christmas, Mom! Thank you for everything you do for us—please treat yourself to something special! ❄️💙</textarea>
+          </label>
+        </div>
+
+        <div class="form-divider"></div>
+
+        <div class="form-section">
+          <div class="section-heading">
+            <span class="step-num">2</span>
+            <div>
+              <h2>Rigged Spin Wheel Setup</h2>
+              <p>They spin the winter prize wheel—with randomized speed and a suspenseful slow finish—and it <strong>always</strong> lands on your chosen gift amount.</p>
+            </div>
+          </div>
+
+          <div class="field-row">
+            <label class="field">
+              <span>Guaranteed Winning Amount (PHP ₱)</span>
+              <div class="currency-input">
+                <span class="currency-prefix">₱</span>
+                <input type="number" id="input-amount" min="1" max="100000" step="1" value="500" required />
+              </div>
+            </label>
+            <div class="field">
+              <span>Quick Presets</span>
+              <div class="preset-chips" id="amount-presets">
+                <button type="button" class="chip" data-amount="200">₱200</button>
+                <button type="button" class="chip active" data-amount="500">₱500</button>
+                <button type="button" class="chip" data-amount="1000">₱1,000</button>
+                <button type="button" class="chip" data-amount="2000">₱2,000</button>
+              </div>
+            </div>
+          </div>
+
+          <label class="field">
+            <span class="label-inline">
+              <span>Decoy Amounts on Wheel (comma-separated)</span>
+              <button type="button" class="link-btn" id="auto-decoys-btn">Auto-fill believable decoys</button>
+            </span>
+            <input type="text" id="input-decoys" value="50, 100, 200, 1000, 1500, 250, 2000" placeholder="50, 100, 200, 1000, 1500" />
+            <small class="field-hint">Your winning amount is automatically mixed into the 8-slice wheel (hidden from plain sight in the URL).</small>
+          </label>
+        </div>
+
+        <div class="form-divider"></div>
+
+        <div class="form-section">
+          <div class="section-heading">
+            <span class="step-num">3</span>
+            <div>
+              <h2>GCash PH Claim Method</h2>
+              <p>Choose how they receive the real ₱ once they win.</p>
+            </div>
+          </div>
+
+          <div class="claim-mode-cards" role="radiogroup" aria-label="GCash claim mode">
+            <label class="mode-card">
+              <input type="radio" name="claimMode" value="express" checked />
+              <div class="mode-card-body">
+                <div class="mode-title">
+                  <span>⚡ Instant GCash Receive QR</span>
+                  <span class="mode-tag">Enabled · ₱0 Fee</span>
+                </div>
+                <p>No saved QR or typing needed: after winning, the receiver taps <strong>Open GCash App</strong>, shows their official Receive Money QR with the winning ₱ amount, and you just scan it with GCash!</p>
+              </div>
+            </label>
+
+            <label class="mode-card">
+              <input type="radio" name="claimMode" value="voucher" />
+              <div class="mode-card-body">
+                <div class="mode-title">
+                  <span>🎟️ GCash e-Gift Link / Code</span>
+                  <span class="mode-tag">Self-Claim</span>
+                </div>
+                <p>Embed a real GCash e-gift voucher link &amp; code (e.g., Gifted.PH, Giftaway, GiftlyPH). Winner taps to redeem straight to GCash.</p>
+              </div>
+            </label>
+
+            <label class="mode-card">
+              <input type="radio" name="claimMode" value="inbox" />
+              <div class="mode-card-body">
+                <div class="mode-title">
+                  <span>📩 Pre-Sent in GCash Inbox</span>
+                  <span class="mode-tag">₱0 Fee</span>
+                </div>
+                <p>Use GCash <em>Send with a Clip</em> or <em>Ang Pao</em> to their number, then guide them to open GCash → Inbox → Claim.</p>
+              </div>
+            </label>
+          </div>
+
+          <!-- Dynamic GCash Mode Fields -->
+          <div id="mode-fields-express" class="mode-fields">
+            <p class="field-hint mode-note">
+              ✨ <strong>Zero setup needed!</strong> When the receiver wins, they tap <strong>Open GCash App</strong> right from the winning screen, pull up their official <em>Receive Money via QR</em> with the winning amount, and you simply scan their phone with your GCash app.
+            </p>
+          </div>
+
+          <div id="mode-fields-voucher" class="mode-fields hidden">
+            <label class="field">
+              <span>GCash e-Gift Claim URL</span>
+              <input type="url" id="input-claim-url" placeholder="https://www.gifted.ph/redeem/..." />
+              <small class="field-hint">Leave blank to preview in demo mode, or paste your real Gifted.PH / Giftaway / GCash e-gift link.</small>
+            </label>
+            <label class="field">
+              <span>Voucher / Redemption Code (Optional)</span>
+              <input type="text" id="input-claim-code" maxlength="48" placeholder="e.g., XMAS-GC-84920" />
+            </label>
+          </div>
+
+          <div id="mode-fields-inbox" class="mode-fields hidden">
+            <label class="field">
+              <span>How Did You Send It in GCash?</span>
+              <select id="input-inbox-type">
+                <option value="Send with a Clip">Send with a Clip (waiting in her Inbox)</option>
+                <option value="Send Ang Pao">Send Ang Pao (waiting in her Inbox)</option>
+                <option value="Express Send">Express Send (already in her wallet)</option>
+              </select>
+            </label>
+            <label class="field">
+              <span>Sweet Personal Note (Optional)</span>
+              <input type="text" id="input-inbox-note" maxlength="120" placeholder="e.g., We already sent your gift to your GCash, Mom! Open it for a little surprise 💙" />
+            </label>
+          </div>
+
+          <details class="advanced-drawer">
+            <summary>Optional: Secret Passcode &amp; Hosting URL</summary>
+            <div class="advanced-body">
+              <div class="field-row">
+                <label class="field">
+                  <span>Unlock Passcode (Optional)</span>
+                  <input type="text" id="input-passcode" maxlength="20" placeholder="Leave empty for instant play" />
+                </label>
+                <label class="field">
+                  <span>Passcode Hint</span>
+                  <input type="text" id="input-passcode-hint" maxlength="50" placeholder="e.g., Our favorite coffee spot" />
+                </label>
+              </div>
+              <label class="field">
+                <span>Public Base URL for QR Code</span>
+                <input type="url" id="input-base-url" placeholder="Auto-detected from current page URL" />
+                <small class="field-hint">When testing locally, paste your deployed GitHub Pages / Cloudflare Pages URL here so mobile phones can scan the QR.</small>
+              </label>
+            </div>
+          </details>
+        </div>
+      </form>
+
+      <!-- Right: Live QR Preview & Export -->
+      <aside class="studio-preview-col">
+        <div class="frost-card qr-card-panel">
+          <div class="qr-card-header">
+            <span class="qr-pill">📱 Mobile QR Ready</span>
+            <span class="qr-size-note" id="qr-meta">Auto-updated</span>
+          </div>
+
+          <!-- Printable Card Preview -->
+          <div class="gift-card-preview" id="gift-card-preview">
+            <div class="card-snow-top" aria-hidden="true">❄ ✦ ❄</div>
+            <p class="card-kicker">MERRY CHRISTMAS</p>
+            <h3 class="card-recipient" id="preview-recipient">For Mom</h3>
+            <p class="card-tagline">Scan to unwrap your Christmas surprise! ❄️</p>
+
+            <div class="qr-frame">
+              <canvas id="qr-canvas" width="240" height="240" aria-label="Voucher QR Code"></canvas>
+            </div>
+
+            <div class="card-footer-strip">
+              <span id="preview-game-pill">🎡 Lucky Wheel</span>
+              <span class="dot">•</span>
+              <span id="preview-sender">From Your Kids</span>
+            </div>
+          </div>
+
+          <div class="local-warning hidden" id="local-url-warning">
+            <strong>Heads up:</strong> This QR currently points to <code>localhost</code>. Deploy this folder (e.g., GitHub Pages / Cloudflare Pages) or enter your public URL under <em>Optional → Public Base URL</em> before printing for a phone to scan!
+          </div>
+
+          <div class="preview-actions">
+            <button type="button" class="btn btn-primary btn-full" id="preview-receiver-btn">
+              ❄️ Preview Mobile Experience
+            </button>
+            <div class="btn-row">
+              <button type="button" class="btn btn-secondary" id="download-card-btn">
+                🎴 Save Gift Card PNG
+              </button>
+              <button type="button" class="btn btn-secondary" id="download-qr-btn">
+                ⬛ Save QR PNG
+              </button>
+            </div>
+            <button type="button" class="btn btn-ghost btn-full" id="copy-link-btn">
+              🔗 Copy Voucher Link
+            </button>
+          </div>
+        </div>
+      </aside>
+    </div>
+  </main>
+
+  <!-- =========================================================
+       VIEW 2: RECIPIENT MOBILE EXPERIENCE (Opened via QR Scan)
+       ========================================================= -->
+  <main id="receiver-view" class="receiver-shell hidden">
+    <div class="receiver-stage">
+
+      <!-- STAGE A: FROSTED WELCOME ENVELOPE -->
+      <section id="stage-welcome" class="stage-panel frost-card active">
+        <div class="snowglobe-badge" aria-hidden="true">
+          <div class="snowglobe-dome">
+            <span class="globe-tree">🎄</span>
+            <span class="globe-sparkle s1">✦</span>
+            <span class="globe-sparkle s2">❄</span>
+            <span class="globe-sparkle s3">✦</span>
+          </div>
+          <div class="snowglobe-base">❄️</div>
+        </div>
+
+        <p class="eyebrow">A WINTER CHRISTMAS SURPRISE</p>
+        <h1 class="receiver-title">Merry Christmas,<br /><span id="rx-recipient-name">Friend</span>!</h1>
+        <p class="receiver-from">Sent with warmth from <strong id="rx-sender-name">Santa</strong></p>
+
+        <div class="sealed-voucher-preview">
+          <div class="sealed-chip">
+            <span class="gcash-dot" aria-hidden="true">G</span>
+            <span>GCash Christmas Gift ❄️</span>
+          </div>
+          <p class="sealed-desc" id="rx-intro-copy">
+            Spin the snowy wheel to unwrap your Christmas surprise!
+          </p>
+        </div>
+
+        <!-- Passcode Gate (shown only if configured) -->
+        <div id="passcode-gate" class="passcode-gate hidden">
+          <label class="field">
+            <span>Enter Secret Christmas Passcode</span>
+            <input type="text" id="rx-passcode-input" placeholder="Type secret word..." autocomplete="off" />
+          </label>
+          <p class="passcode-hint-text" id="rx-passcode-hint"></p>
+          <p class="passcode-error hidden" id="rx-passcode-error">❄️ Not quite right — try again!</p>
+        </div>
+
+        <button type="button" class="btn btn-primary btn-lg btn-full shimmer-btn" id="unwrap-btn">
+          ✨ Unwrap &amp; Play
+        </button>
+      </section>
+
+      <!-- STAGE B: LUCKY DRAW MINI-GAME -->
+      <section id="stage-game" class="stage-panel frost-card hidden">
+        <div class="stage-header">
+          <p class="eyebrow" id="game-eyebrow">WINTER LUCKY DRAW</p>
+          <h2 id="game-title">Spin the Frost Wheel</h2>
+          <p class="stage-sub" id="game-subtitle">Tap below to see what Santa packed for you!</p>
+        </div>
+
+        <!-- Mini-Game 1: Spin Wheel -->
+        <div id="wheel-game-wrap" class="wheel-game-wrap hidden">
+          <div class="wheel-stage">
+            <div class="wheel-pointer" id="wheel-pointer" aria-hidden="true">
+              <svg viewBox="0 0 40 48" width="38" height="46">
+                <defs>
+                  <linearGradient id="ptrGrad" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="0%" stop-color="#ffffff" />
+                    <stop offset="100%" stop-color="#7ec8f8" />
+                  </linearGradient>
+                </defs>
+                <path d="M20 46 L5 14 A16 16 0 1 1 35 14 Z" fill="url(#ptrGrad)" stroke="#1d5b8c" stroke-width="2.5" />
+                <circle cx="20" cy="16" r="5" fill="#1d5b8c" />
+              </svg>
+            </div>
+            <div class="wheel-outer-ring">
+              <canvas id="wheel-canvas" width="600" height="600" aria-label="Christmas prize wheel"></canvas>
+              <button type="button" class="wheel-center-btn" id="wheel-center-spin" aria-label="Spin the wheel">
+                <span class="center-flake">❄</span>
+                <span class="center-text">SPIN</span>
+              </button>
+            </div>
+          </div>
+
+          <button type="button" class="btn btn-primary btn-lg btn-full shimmer-btn" id="spin-btn">
+            ❄️ Spin to Win!
+          </button>
+        </div>
+
+        <!-- Mini-Game 2: Frozen Gift Boxes -->
+        <div id="boxes-game-wrap" class="boxes-game-wrap hidden">
+          <div class="gift-boxes-grid" id="gift-boxes-grid" role="group" aria-label="Choose a Christmas gift box"></div>
+          <p class="boxes-status" id="boxes-status">Tap any frosted gift box to open it ✨</p>
+        </div>
+      </section>
+
+      <!-- STAGE C: PRIZE CELEBRATION & GCASH PH CLAIM -->
+      <section id="stage-claim" class="stage-panel frost-card hidden">
+        <div class="win-banner">
+          <span class="win-pill">❄️ MERRY CHRISTMAS! ❄️</span>
+          <div class="win-amount-wrap">
+            <span class="win-currency">₱</span><span id="rx-win-amount">500</span>
+          </div>
+          <p class="win-message" id="rx-win-message"></p>
+          <p class="win-from">— <span id="rx-win-sender">Your Kids</span></p>
+        </div>
+
+        <!-- GCash PH Claim Card -->
+        <div class="gcash-claim-box" id="gcash-claim-box">
+          <div class="gcash-header">
+            <div class="gcash-logo-mark">
+              <span class="gcash-g">G</span>
+              <span class="gcash-word">GCash</span>
+            </div>
+            <span class="gcash-ph-tag">Christmas Gift ❄️</span>
+          </div>
+
+          <!-- Mode 1: External e-Gift Link / Voucher Code -->
+          <div id="claim-ui-voucher" class="claim-ui hidden">
+            <div id="claim-code-block" class="voucher-code-block hidden">
+              <span class="code-label">YOUR VOUCHER CODE</span>
+              <div class="code-row">
+                <code id="rx-claim-code">XMAS-GC-0000</code>
+                <button type="button" class="copy-mini-btn" id="copy-code-btn">Copy</button>
+              </div>
+            </div>
+
+            <a id="rx-claim-link-btn" class="btn btn-gcash btn-lg btn-full" href="#" target="_blank" rel="noopener noreferrer">
+              <span>💙 Claim ₱<span class="claim-btn-amt">500</span> to GCash</span>
+            </a>
+
+            <div id="demo-link-banner" class="demo-banner hidden">
+              <strong>Preview Mode:</strong> No external claim URL was attached yet. Add your Gifted.PH / Giftaway GCash voucher link in the Studio to make this button open the real redemption page!
+            </div>
+
+            <ol class="claim-steps">
+              <li>Tap <strong>Claim to GCash</strong> above to open the redemption link.</li>
+              <li>Paste your voucher code (if prompted) and enter your <code>09XX</code> GCash mobile number.</li>
+              <li>Receive your Christmas cash right in your GCash wallet! ❄️</li>
+            </ol>
+          </div>
+
+          <!-- Mode 2: Pre-Sent in GCash (Clean & Personal) -->
+          <div id="claim-ui-inbox" class="claim-ui hidden">
+            <div class="inbox-highlight inbox-highlight-hero receive-qr-callout">
+              <div class="inbox-hero-title" id="rx-inbox-type-badge">💌 A little surprise is waiting in GCash!</div>
+              <p class="inbox-custom-sub hidden" id="rx-inbox-custom-note"></p>
+            </div>
+
+            <a id="open-gcash-inbox-btn" class="btn btn-gcash btn-lg btn-full shimmer-btn open-gcash-btn" href="gcash://">
+              <span>💙 Open GCash</span>
+            </a>
+
+            <ol class="claim-steps hidden" id="rx-inbox-steps">
+              <li>Tap <strong>Open GCash</strong> above.</li>
+              <li>Tap <strong>Inbox</strong> at the bottom of your GCash app.</li>
+              <li>Open the <strong id="rx-inbox-item-label">Christmas message</strong> and tap <strong>Claim</strong>! 🎄💙</li>
+            </ol>
+          </div>
+
+          <!-- Mode 3: Instant Open GCash -> Receive Money via QR -->
+          <div id="claim-ui-express" class="claim-ui hidden">
+            <div class="inbox-highlight receive-qr-callout">
+              <span class="inbox-badge">📱 Receive Money via GCash QR</span>
+              <p>Tap below to open GCash and show your Receive QR so <strong id="rx-express-sender">Santa</strong> can scan and send your <strong>₱<span class="claim-btn-amt">500</span></strong>!</p>
+            </div>
+
+            <a id="open-gcash-app-btn" class="btn btn-gcash btn-lg btn-full shimmer-btn open-gcash-btn" href="gcash://">
+              <span>💙 Open GCash App</span>
+            </a>
+
+            <ol class="claim-steps">
+              <li>Tap <strong>Open GCash App</strong> above and log in.</li>
+              <li>Tap <strong>QR</strong> → <strong>Generate QR</strong> → <strong>Receive Money via QR</strong>.</li>
+              <li>Tap <strong>Add Amount (₱<span class="claim-btn-amt">500</span>)</strong> and show your screen for <strong id="rx-express-sender-step">Santa</strong> to scan! ❄️</li>
+            </ol>
+          </div>
+        </div>
+
+        <div class="claim-footer-actions">
+          <button type="button" class="link-btn subtle-replay" id="replay-btn">↺ Spin again just for fun</button>
+        </div>
+      </section>
+
+    </div>
+  </main>
+
+  <!-- Toast Notification -->
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+  <script type="module" src="./js/app.js"></script>
+</body>
+</html>
